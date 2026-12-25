@@ -219,7 +219,6 @@
   marqueeEl.addEventListener('pointerdown', function(e){
     dragging = true; dragMoved = false;
     startX = e.clientX; startOffset = offset;
-    try { marqueeEl.setPointerCapture(e.pointerId); } catch (err) {}
   });
   marqueeEl.addEventListener('pointermove', function(e){
     if (!dragging) return;
@@ -230,6 +229,7 @@
   function endDrag(){ dragging = false; }
   marqueeEl.addEventListener('pointerup', endDrag);
   marqueeEl.addEventListener('pointercancel', endDrag);
+  window.addEventListener('pointerup', endDrag);
   if (window.matchMedia('(hover:hover)').matches){
     marqueeEl.addEventListener('mouseenter', function(){ hovering = true; });
     marqueeEl.addEventListener('mouseleave', function(){ hovering = false; });
