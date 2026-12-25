@@ -55,13 +55,15 @@
   .card h3{margin:0 0 8px;font-size:1.05rem}
   .card p{margin:0;color:var(--muted);font-size:.95rem}
   .card .ico{font-size:1.5rem;display:block;margin-bottom:10px}
-  /* Cover marquee */
-  .marquee{margin:46px -20px -200px;overflow:hidden;padding:6px 0 215px;touch-action:pan-y;
-    cursor:grab;user-select:none;-webkit-user-select:none;
+  /* Cover marquee — native scroller the user can drag, JS auto-scrolls it */
+  .stage{position:relative;margin:46px -20px 0}
+  .marquee{overflow-x:auto;overflow-y:hidden;padding:6px 0;touch-action:pan-y;
+    cursor:grab;user-select:none;-webkit-user-select:none;scrollbar-width:none;
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
             mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+  .marquee::-webkit-scrollbar{display:none}
   .marquee:active{cursor:grabbing}
-  .track{display:flex;gap:14px;width:max-content;padding:6px 20px;will-change:transform}
+  .track{display:flex;gap:14px;width:max-content;padding:0 20px}
   .track img{-webkit-user-drag:none}
   .cover{width:104px;height:156px;flex:none;border-radius:6px;position:relative;cursor:pointer;
     box-shadow:0 6px 16px rgba(0,0,0,.5);background:#2a2d4a}
@@ -69,10 +71,10 @@
     padding:10px;font-family:Georgia,serif;font-size:.72rem;color:rgba(255,255,255,.9);border-radius:6px;
     background:linear-gradient(160deg,#3a3f66,#23263f)}
   .cover img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block;border-radius:6px}
-  .pop{position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);width:232px;z-index:30;
+  .pop{position:absolute;width:232px;z-index:30;left:0;top:0;
     background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;
-    box-shadow:0 14px 30px rgba(0,0,0,.55);text-align:left;cursor:default;animation:pop .3s ease both}
-  .pop:before{content:"";position:absolute;top:-6px;left:50%;margin-left:-6px;width:12px;height:12px;
+    box-shadow:0 14px 30px rgba(0,0,0,.55);text-align:left;animation:pop .3s ease both}
+  .pop:before{content:"";position:absolute;top:-6px;left:var(--ax,50%);margin-left:-6px;width:12px;height:12px;
     background:var(--card);border-left:1px solid var(--accent);border-top:1px solid var(--accent);
     transform:rotate(45deg)}
   .pop h4{margin:0 24px 2px 0;font-size:.95rem;font-family:Georgia,serif}
@@ -138,7 +140,8 @@
     </div>
   </div>
 
-  <div class="marquee" aria-hidden="true">
+  <div class="stage">
+  <div class="marquee" id="marquee">
     <div class="track" id="track">
       <div class="cover" data-title="Дюна" data-author="Фрэнк Герберт" data-blurb="Пустынная планета Арракис — единственный источник пряности, продлевающей жизнь и расширяющей сознание. История Пола Атрейдеса, чья семья получает Арракис в управление — и попадает в ловушку."><div class="fb">Дюна</div><img loading="lazy" alt="Дюна" src="https://covers.openlibrary.org/b/isbn/9780441172719-M.jpg" onerror="this.remove()"></div>
       <div class="cover" data-title="Властелин колец" data-author="Дж. Р. Р. Толкин" data-blurb="Кольцо Всевластья найдено, и Фродо Бэггинс отправляется в Мордор, чтобы уничтожить его в огне Роковой горы. Главная книга фэнтези — о дружбе, искушении властью и цене победы."><div class="fb">Властелин колец</div><img loading="lazy" alt="Властелин колец" src="https://covers.openlibrary.org/b/isbn/9780345339706-M.jpg" onerror="this.remove()"></div>
@@ -149,6 +152,13 @@
       <div class="cover" data-title="Автостопом по галактике" data-author="Дуглас Адамс" data-blurb="Землю сносят под гиперпространственную трассу, а Артур Дент в халате и с полотенцем отправляется в самое абсурдное путешествие по Вселенной. Ответ на главный вопрос — 42."><div class="fb">Автостопом по галактике</div><img loading="lazy" alt="Автостопом по галактике" src="https://covers.openlibrary.org/b/isbn/9780345391803-M.jpg" onerror="this.remove()"></div>
       <div class="cover" data-title="О дивный новый мир" data-author="Олдос Хаксли" data-blurb="Будущее без боли и старости: людей выращивают в инкубаторах и держат счастливыми с помощью развлечений и сомы. Антиутопия о том, чем платят за идеальный комфорт."><div class="fb">О дивный новый мир</div><img loading="lazy" alt="О дивный новый мир" src="https://covers.openlibrary.org/b/isbn/9780060850524-M.jpg" onerror="this.remove()"></div>
     </div>
+  </div>
+  <div class="pop" id="pop" hidden>
+    <button class="x" id="popX" type="button" aria-label="Закрыть">✕</button>
+    <h4 id="popTitle"></h4>
+    <p class="auth" id="popAuth"></p>
+    <p id="popBlurb"></p>
+  </div>
   </div>
   <p class="marquee-note">Книги из каталога BeenRead: ленту можно двигать пальцем или мышью, а нажатие на обложку покажет описание. Обложки: Open Library</p>
 
@@ -198,75 +208,85 @@
   track.innerHTML += track.innerHTML;
   track.querySelectorAll('img').forEach(function(img){ img.draggable = false; });
 
-  // Marquee engine: gentle auto-scroll + free dragging in both directions
-  var marqueeEl = document.querySelector('.marquee');
-  var offset = 0, half = 0, dragging = false, hovering = false;
-  var startX = 0, startOffset = 0, dragMoved = false;
+  // Marquee v3: the strip is a native scroller.
+  // Touch drags it natively, mouse drags via pointer events, JS auto-scrolls
+  // it gently, and taps are detected from pointerdown/pointerup positions —
+  // a moving strip cannot steal a tap the way it steals click events.
+  var stage = document.querySelector('.stage');
+  var scroller = document.getElementById('marquee');
+  var pop = document.getElementById('pop');
+  var anchor = null;              // cover the popup is attached to
+  var hovering = false, mouseDrag = false;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function measure(){ half = track.scrollWidth / 2; }
-  measure();
-  window.addEventListener('resize', measure);
-  window.addEventListener('load', measure);
+  function half(){ return track.scrollWidth / 2; }
+
   var SPEED = 21, last = performance.now();
   function frame(now){
-    var dt = (now - last) / 1000; last = now;
-    if (!dragging && !hovering && !reduceMotion) offset += SPEED * dt;
-    if (half > 0) offset = ((offset % half) + half) % half;
-    track.style.transform = 'translateX(' + (-offset) + 'px)';
+    var dt = Math.min((now - last) / 1000, 0.05); last = now;
+    if (!mouseDrag && !hovering && !reduceMotion && half() > 0){
+      scroller.scrollLeft += SPEED * dt;
+      if (scroller.scrollLeft >= half()) scroller.scrollLeft -= half();
+    }
+    if (anchor && !pop.hidden) positionPop();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  marqueeEl.addEventListener('pointerdown', function(e){
-    dragging = true; dragMoved = false;
-    startX = e.clientX; startOffset = offset;
-  });
-  marqueeEl.addEventListener('pointermove', function(e){
-    if (!dragging) return;
-    var dx = e.clientX - startX;
-    if (Math.abs(dx) > 6) dragMoved = true;
-    offset = startOffset - dx;
-  });
-  function endDrag(){ dragging = false; }
-  marqueeEl.addEventListener('pointerup', endDrag);
-  marqueeEl.addEventListener('pointercancel', endDrag);
-  window.addEventListener('pointerup', endDrag);
   if (window.matchMedia('(hover:hover)').matches){
-    marqueeEl.addEventListener('mouseenter', function(){ hovering = true; });
-    marqueeEl.addEventListener('mouseleave', function(){ hovering = false; });
+    scroller.addEventListener('mouseenter', function(){ hovering = true; });
+    scroller.addEventListener('mouseleave', function(){ hovering = false; });
   }
 
-  // Travelling book popup: opens on a cover and rides along with the marquee
-  var marquee = document.querySelector('.marquee');
-  function closePops(except){
-    document.querySelectorAll('.cover .pop').forEach(function(p){
-      if (p !== except) p.remove();
-    });
-  }
-  document.querySelectorAll('.cover').forEach(function(cov){
-    cov.addEventListener('click', function(e){
-      if (dragMoved) { dragMoved = false; return; }
-      if (e.target.classList.contains('x')) {
-        var own = cov.querySelector('.pop');
-        if (own) own.remove();
-        return;
-      }
-      var existing = cov.querySelector('.pop');
-      closePops(existing);
-      if (existing) { existing.remove(); return; }
-      var pop = document.createElement('div');
-      pop.className = 'pop';
-      pop.innerHTML = '<button class="x" type="button" aria-label="Закрыть">✕</button>' +
-        '<h4></h4><p class="auth"></p><p></p>';
-      pop.querySelector('h4').textContent = cov.dataset.title;
-      pop.querySelector('.auth').textContent = cov.dataset.author;
-      pop.querySelector('p:last-child').textContent = cov.dataset.blurb;
-      cov.appendChild(pop);
-      // Keep the popup inside the visible strip near the edges
-      var r = pop.getBoundingClientRect(), m = marquee.getBoundingClientRect();
-      if (r.left < m.left + 4) pop.style.marginLeft = (m.left + 4 - r.left) + 'px';
-      else if (r.right > m.right - 4) pop.style.marginLeft = (m.right - 4 - r.right) + 'px';
-    });
+  // Mouse drag (touch uses the native scroll of the strip)
+  var dragX = 0, dragScroll = 0;
+  scroller.addEventListener('pointerdown', function(e){
+    if (e.pointerType !== 'mouse') return;
+    mouseDrag = true; dragX = e.clientX; dragScroll = scroller.scrollLeft;
   });
+  window.addEventListener('pointermove', function(e){
+    if (!mouseDrag) return;
+    scroller.scrollLeft = dragScroll - (e.clientX - dragX);
+  });
+  window.addEventListener('pointerup', function(){ mouseDrag = false; });
+
+  // Tap detection: press and release on (nearly) the same spot = tap,
+  // no matter how far the strip travelled in between.
+  var downCover = null, downX = 0, downY = 0, downT = 0, downScroll = 0;
+  scroller.addEventListener('pointerdown', function(e){
+    downCover = e.target.closest ? e.target.closest('.cover') : null;
+    downX = e.clientX; downY = e.clientY; downT = performance.now();
+    downScroll = scroller.scrollLeft;
+  });
+  scroller.addEventListener('pointerup', function(e){
+    var quick = performance.now() - downT < 600;
+    var still = Math.hypot(e.clientX - downX, e.clientY - downY) < 10 &&
+                Math.abs(scroller.scrollLeft - downScroll) < 8;
+    if (quick && still && downCover) togglePop(downCover);
+    downCover = null;
+  });
+
+  function togglePop(cov){
+    if (anchor === cov && !pop.hidden) { closePop(); return; }
+    anchor = cov;
+    document.getElementById('popTitle').textContent = cov.dataset.title;
+    document.getElementById('popAuth').textContent = cov.dataset.author;
+    document.getElementById('popBlurb').textContent = cov.dataset.blurb;
+    pop.hidden = false;
+    positionPop();
+  }
+  function closePop(){ anchor = null; pop.hidden = true; }
+  document.getElementById('popX').addEventListener('click', closePop);
+
+  function positionPop(){
+    var s = stage.getBoundingClientRect();
+    var m = scroller.getBoundingClientRect();
+    var r = anchor.getBoundingClientRect();
+    if (r.right < m.left || r.left > m.right) { closePop(); return; }
+    var center = r.left - s.left + r.width / 2;
+    var left = Math.max(4, Math.min(center - 116, s.width - 236));
+    pop.style.left = left + 'px';
+    pop.style.top = (m.bottom - s.top + 10) + 'px';
+    pop.style.setProperty('--ax', (center - left) + 'px');
+  }
 
   // Interactive series demo
   var chips = Array.prototype.slice.call(document.querySelectorAll('#chips .chip'));
