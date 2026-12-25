@@ -56,18 +56,29 @@
   .card p{margin:0;color:var(--muted);font-size:.95rem}
   .card .ico{font-size:1.5rem;display:block;margin-bottom:10px}
   /* Cover marquee */
-  .marquee{margin:46px -20px 0;overflow:hidden;
+  .marquee{margin:46px -20px -200px;overflow:hidden;padding:6px 0 215px;
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
             mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
   .track{display:flex;gap:14px;width:max-content;padding:6px 20px;animation:scroll 46s linear infinite}
   @media (hover:hover){.marquee:hover .track{animation-play-state:paused}}
   @keyframes scroll{to{transform:translateX(-50%)}}
-  .cover{width:104px;height:156px;flex:none;border-radius:6px;overflow:hidden;position:relative;
+  .cover{width:104px;height:156px;flex:none;border-radius:6px;position:relative;cursor:pointer;
     box-shadow:0 6px 16px rgba(0,0,0,.5);background:#2a2d4a}
   .cover .fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
-    padding:10px;font-family:Georgia,serif;font-size:.72rem;color:rgba(255,255,255,.9);
+    padding:10px;font-family:Georgia,serif;font-size:.72rem;color:rgba(255,255,255,.9);border-radius:6px;
     background:linear-gradient(160deg,#3a3f66,#23263f)}
-  .cover img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block}
+  .cover img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block;border-radius:6px}
+  .pop{position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);width:232px;z-index:30;
+    background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;
+    box-shadow:0 14px 30px rgba(0,0,0,.55);text-align:left;cursor:default;animation:pop .3s ease both}
+  .pop:before{content:"";position:absolute;top:-6px;left:50%;margin-left:-6px;width:12px;height:12px;
+    background:var(--card);border-left:1px solid var(--accent);border-top:1px solid var(--accent);
+    transform:rotate(45deg)}
+  .pop h4{margin:0 24px 2px 0;font-size:.95rem;font-family:Georgia,serif}
+  .pop .auth{color:var(--accent);font-size:.8rem;margin:0 0 6px}
+  .pop p{color:var(--muted);font-size:.82rem;margin:0;line-height:1.45}
+  .pop .x{position:absolute;top:6px;right:10px;border:none;background:none;color:var(--muted);
+    font-size:1rem;cursor:pointer;padding:2px 4px;line-height:1}
   .marquee-note{text-align:center;color:var(--muted);font-size:.85rem;margin:10px 0 0}
   /* Interactive demo */
   .demo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:40px}
@@ -128,17 +139,17 @@
 
   <div class="marquee" aria-hidden="true">
     <div class="track" id="track">
-      <div class="cover"><div class="fb">Дюна</div><img loading="lazy" alt="" src="https://covers.openlibrary.org/b/isbn/9780441172719-M.jpg" onerror="this.remove()"></div>
-      <div class="cover"><div class="fb">Хоббит</div><img loading="lazy" alt="" src="https://covers.openlibrary.org/b/isbn/9780345339706-M.jpg" onerror="this.remove()"></div>
-      <div class="cover"><div class="fb">1984</div><img loading="lazy" alt="" src="https://covers.openlibrary.org/b/isbn/9780451524935-M.jpg" onerror="this.remove()"></div>
-      <div class="cover"><div class="fb">Убить пересмешника</div><img loading="lazy" alt="" src="https://covers.openlibrary.org/b/isbn/9780061120084-M.jpg" onerror="this.remove()"></div>
-      <div class="cover"><div class="fb">Великий Гэтсби</div><img loading="lazy" alt="" src="https://covers.openlibrary.org/b/isbn/9780743273565-M.jpg" onerror="this.remove()"></div>
-      <div class="cover"><div class="fb">Преступление и наказание</div><img loading="lazy" alt="" src="https://covers.openlibrary.org/b/isbn/9780140449136-M.jpg" onerror="this.remove()"></div>
-      <div class="cover"><div class="fb">Автостопом по галактике</div><img loading="lazy" alt="" src="https://covers.openlibrary.org/b/isbn/9780345391803-M.jpg" onerror="this.remove()"></div>
-      <div class="cover"><div class="fb">О дивный новый мир</div><img loading="lazy" alt="" src="https://covers.openlibrary.org/b/isbn/9780060850524-M.jpg" onerror="this.remove()"></div>
+      <div class="cover" data-title="Дюна" data-author="Фрэнк Герберт" data-blurb="Пустынная планета Арракис — единственный источник пряности, продлевающей жизнь и расширяющей сознание. История Пола Атрейдеса, чья семья получает Арракис в управление — и попадает в ловушку."><div class="fb">Дюна</div><img loading="lazy" alt="Дюна" src="https://covers.openlibrary.org/b/isbn/9780441172719-M.jpg" onerror="this.remove()"></div>
+      <div class="cover" data-title="Властелин колец" data-author="Дж. Р. Р. Толкин" data-blurb="Кольцо Всевластья найдено, и Фродо Бэггинс отправляется в Мордор, чтобы уничтожить его в огне Роковой горы. Главная книга фэнтези — о дружбе, искушении властью и цене победы."><div class="fb">Властелин колец</div><img loading="lazy" alt="Властелин колец" src="https://covers.openlibrary.org/b/isbn/9780345339706-M.jpg" onerror="this.remove()"></div>
+      <div class="cover" data-title="1984" data-author="Джордж Оруэлл" data-blurb="Океания живёт под взглядом Большого Брата: телекраны следят за каждым, полиция мыслей карает за инакомыслие. Уинстон Смит пытается сохранить себя — и платит за это всем."><div class="fb">1984</div><img loading="lazy" alt="1984" src="https://covers.openlibrary.org/b/isbn/9780451524935-M.jpg" onerror="this.remove()"></div>
+      <div class="cover" data-title="Убить пересмешника" data-author="Харпер Ли" data-blurb="Американский Юг 1930-х глазами девочки Скаут. Её отец, адвокат Аттикус Финч, защищает невинного человека в городе, где суд решает цвет кожи. Книга о совести и мужестве."><div class="fb">Убить пересмешника</div><img loading="lazy" alt="Убить пересмешника" src="https://covers.openlibrary.org/b/isbn/9780061120084-M.jpg" onerror="this.remove()"></div>
+      <div class="cover" data-title="Великий Гэтсби" data-author="Ф. Скотт Фицджеральд" data-blurb="Таинственный миллионер Джей Гэтсби устраивает роскошные вечеринки ради одной женщины и одной мечты. Блеск эпохи джаза — и её пустота под тонким слоем золота."><div class="fb">Великий Гэтсби</div><img loading="lazy" alt="Великий Гэтсби" src="https://covers.openlibrary.org/b/isbn/9780743273565-M.jpg" onerror="this.remove()"></div>
+      <div class="cover" data-title="Преступление и наказание" data-author="Фёдор Достоевский" data-blurb="Бывший студент Раскольников убивает старуху-процентщицу, проверяя свою теорию о «право имеющих». Дальше — не детектив, а суд совести, от которого нельзя убежать."><div class="fb">Преступление и наказание</div><img loading="lazy" alt="Преступление и наказание" src="https://covers.openlibrary.org/b/isbn/9780140449136-M.jpg" onerror="this.remove()"></div>
+      <div class="cover" data-title="Автостопом по галактике" data-author="Дуглас Адамс" data-blurb="Землю сносят под гиперпространственную трассу, а Артур Дент в халате и с полотенцем отправляется в самое абсурдное путешествие по Вселенной. Ответ на главный вопрос — 42."><div class="fb">Автостопом по галактике</div><img loading="lazy" alt="Автостопом по галактике" src="https://covers.openlibrary.org/b/isbn/9780345391803-M.jpg" onerror="this.remove()"></div>
+      <div class="cover" data-title="О дивный новый мир" data-author="Олдос Хаксли" data-blurb="Будущее без боли и старости: людей выращивают в инкубаторах и держат счастливыми с помощью развлечений и сомы. Антиутопия о том, чем платят за идеальный комфорт."><div class="fb">О дивный новый мир</div><img loading="lazy" alt="О дивный новый мир" src="https://covers.openlibrary.org/b/isbn/9780060850524-M.jpg" onerror="this.remove()"></div>
     </div>
   </div>
-  <p class="marquee-note">Книги из каталога BeenRead — обложки: Open Library</p>
+  <p class="marquee-note">Книги из каталога BeenRead — нажмите на обложку, чтобы узнать о книге. Обложки: Open Library</p>
 
   <section class="features">
     <div class="card"><span class="ico">📚</span><h3>Полки</h3>
@@ -184,6 +195,38 @@
   // Duplicate marquee content for a seamless loop
   var track = document.getElementById('track');
   track.innerHTML += track.innerHTML;
+
+  // Travelling book popup: opens on a cover and rides along with the marquee
+  var marquee = document.querySelector('.marquee');
+  function closePops(except){
+    document.querySelectorAll('.cover .pop').forEach(function(p){
+      if (p !== except) p.remove();
+    });
+  }
+  document.querySelectorAll('.cover').forEach(function(cov){
+    cov.addEventListener('click', function(e){
+      if (e.target.classList.contains('x')) {
+        var own = cov.querySelector('.pop');
+        if (own) own.remove();
+        return;
+      }
+      var existing = cov.querySelector('.pop');
+      closePops(existing);
+      if (existing) { existing.remove(); return; }
+      var pop = document.createElement('div');
+      pop.className = 'pop';
+      pop.innerHTML = '<button class="x" type="button" aria-label="Закрыть">✕</button>' +
+        '<h4></h4><p class="auth"></p><p></p>';
+      pop.querySelector('h4').textContent = cov.dataset.title;
+      pop.querySelector('.auth').textContent = cov.dataset.author;
+      pop.querySelector('p:last-child').textContent = cov.dataset.blurb;
+      cov.appendChild(pop);
+      // Keep the popup inside the visible strip near the edges
+      var r = pop.getBoundingClientRect(), m = marquee.getBoundingClientRect();
+      if (r.left < m.left + 4) pop.style.marginLeft = (m.left + 4 - r.left) + 'px';
+      else if (r.right > m.right - 4) pop.style.marginLeft = (m.right - 4 - r.right) + 'px';
+    });
+  });
 
   // Interactive series demo
   var chips = Array.prototype.slice.call(document.querySelectorAll('#chips .chip'));
