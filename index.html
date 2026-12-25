@@ -220,12 +220,21 @@
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function half(){ return track.scrollWidth / 2; }
 
-  var SPEED = 21, last = performance.now();
+  var SPEED = 21, last = performance.now(), inited = false;
   function frame(now){
     var dt = Math.min((now - last) / 1000, 0.05); last = now;
-    if (!mouseDrag && !hovering && !reduceMotion && half() > 0){
-      scroller.scrollLeft += SPEED * dt;
-      if (scroller.scrollLeft >= half()) scroller.scrollLeft -= half();
+    var h = half();
+    if (h > 0){
+      // The strip is doubled, so positions a full half apart look identical.
+      // Start in the middle of the second copy and wrap by exactly one half
+      // whenever the scroll nears either wall — both directions stay endless.
+      var maxScroll = 2 * h - scroller.clientWidth;
+      if (!inited){ scroller.scrollLeft = h + Math.max(0, (h - scroller.clientWidth) / 2); inited = true; }
+      if (!mouseDrag){
+        if (scroller.scrollLeft < h) scroller.scrollLeft += h;
+        else if (scroller.scrollLeft > maxScroll) scroller.scrollLeft -= h;
+        if (!hovering && !reduceMotion) scroller.scrollLeft += SPEED * dt;
+      }
     }
     if (anchor && !pop.hidden) positionPop();
     requestAnimationFrame(frame);
@@ -257,9 +266,10 @@
     downScroll = scroller.scrollLeft;
   });
   scroller.addEventListener('pointerup', function(e){
+    // Only the finger's own travel counts: the strip's auto-scroll moving
+    // underneath must not cancel a tap.
     var quick = performance.now() - downT < 600;
-    var still = Math.hypot(e.clientX - downX, e.clientY - downY) < 10 &&
-                Math.abs(scroller.scrollLeft - downScroll) < 8;
+    var still = Math.hypot(e.clientX - downX, e.clientY - downY) < 10;
     if (quick && still && downCover) togglePop(downCover);
     downCover = null;
   });
