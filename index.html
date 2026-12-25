@@ -56,12 +56,13 @@
   .card p{margin:0;color:var(--muted);font-size:.95rem}
   .card .ico{font-size:1.5rem;display:block;margin-bottom:10px}
   /* Cover marquee */
-  .marquee{margin:46px -20px -200px;overflow:hidden;padding:6px 0 215px;
+  .marquee{margin:46px -20px -200px;overflow:hidden;padding:6px 0 215px;touch-action:pan-y;
+    cursor:grab;user-select:none;-webkit-user-select:none;
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
             mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
-  .track{display:flex;gap:14px;width:max-content;padding:6px 20px;animation:scroll 46s linear infinite}
-  @media (hover:hover){.marquee:hover .track{animation-play-state:paused}}
-  @keyframes scroll{to{transform:translateX(-50%)}}
+  .marquee:active{cursor:grabbing}
+  .track{display:flex;gap:14px;width:max-content;padding:6px 20px;will-change:transform}
+  .track img{-webkit-user-drag:none}
   .cover{width:104px;height:156px;flex:none;border-radius:6px;position:relative;cursor:pointer;
     box-shadow:0 6px 16px rgba(0,0,0,.5);background:#2a2d4a}
   .cover .fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
@@ -149,7 +150,7 @@
       <div class="cover" data-title="О дивный новый мир" data-author="Олдос Хаксли" data-blurb="Будущее без боли и старости: людей выращивают в инкубаторах и держат счастливыми с помощью развлечений и сомы. Антиутопия о том, чем платят за идеальный комфорт."><div class="fb">О дивный новый мир</div><img loading="lazy" alt="О дивный новый мир" src="https://covers.openlibrary.org/b/isbn/9780060850524-M.jpg" onerror="this.remove()"></div>
     </div>
   </div>
-  <p class="marquee-note">Книги из каталога BeenRead — нажмите на обложку, чтобы узнать о книге. Обложки: Open Library</p>
+  <p class="marquee-note">Книги из каталога BeenRead: ленту можно двигать пальцем или мышью, а нажатие на обложку покажет описание. Обложки: Open Library</p>
 
   <section class="features">
     <div class="card"><span class="ico">📚</span><h3>Полки</h3>
@@ -195,6 +196,44 @@
   // Duplicate marquee content for a seamless loop
   var track = document.getElementById('track');
   track.innerHTML += track.innerHTML;
+  track.querySelectorAll('img').forEach(function(img){ img.draggable = false; });
+
+  // Marquee engine: gentle auto-scroll + free dragging in both directions
+  var marqueeEl = document.querySelector('.marquee');
+  var offset = 0, half = 0, dragging = false, hovering = false;
+  var startX = 0, startOffset = 0, dragMoved = false;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function measure(){ half = track.scrollWidth / 2; }
+  measure();
+  window.addEventListener('resize', measure);
+  window.addEventListener('load', measure);
+  var SPEED = 21, last = performance.now();
+  function frame(now){
+    var dt = (now - last) / 1000; last = now;
+    if (!dragging && !hovering && !reduceMotion) offset += SPEED * dt;
+    if (half > 0) offset = ((offset % half) + half) % half;
+    track.style.transform = 'translateX(' + (-offset) + 'px)';
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  marqueeEl.addEventListener('pointerdown', function(e){
+    dragging = true; dragMoved = false;
+    startX = e.clientX; startOffset = offset;
+    try { marqueeEl.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  marqueeEl.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    var dx = e.clientX - startX;
+    if (Math.abs(dx) > 6) dragMoved = true;
+    offset = startOffset - dx;
+  });
+  function endDrag(){ dragging = false; }
+  marqueeEl.addEventListener('pointerup', endDrag);
+  marqueeEl.addEventListener('pointercancel', endDrag);
+  if (window.matchMedia('(hover:hover)').matches){
+    marqueeEl.addEventListener('mouseenter', function(){ hovering = true; });
+    marqueeEl.addEventListener('mouseleave', function(){ hovering = false; });
+  }
 
   // Travelling book popup: opens on a cover and rides along with the marquee
   var marquee = document.querySelector('.marquee');
@@ -205,6 +244,7 @@
   }
   document.querySelectorAll('.cover').forEach(function(cov){
     cov.addEventListener('click', function(e){
+      if (dragMoved) { dragMoved = false; return; }
       if (e.target.classList.contains('x')) {
         var own = cov.querySelector('.pop');
         if (own) own.remove();
