@@ -55,10 +55,10 @@
   .card h3{margin:0 0 8px;font-size:1.05rem}
   .card p{margin:0;color:var(--muted);font-size:.95rem}
   .card .ico{font-size:1.5rem;display:block;margin-bottom:10px}
-  /* Cover marquee — native scroller the user can drag, JS auto-scrolls it */
+  /* Cover marquee — JS-driven strip (v3.2): one engine for auto-scroll and drag */
   .stage{position:relative;margin:46px -20px 0}
   .marquee{overflow-x:auto;overflow-y:hidden;padding:6px 0;touch-action:pan-y;
-    cursor:grab;user-select:none;-webkit-user-select:none;scrollbar-width:none;
+    cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;scrollbar-width:none;
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
             mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
   .marquee::-webkit-scrollbar{display:none}
@@ -141,6 +141,7 @@
   </div>
 
   <div class="stage">
+  <!-- marquee v3.2: single JS engine, touch+mouse drag, twin-copy popup handover -->
   <div class="marquee" id="marquee">
     <div class="track" id="track">
       <div class="cover" data-title="Дюна" data-author="Фрэнк Герберт" data-blurb="Пустынная планета Арракис — единственный источник пряности, продлевающей жизнь и расширяющей сознание. История Пола Атрейдеса, чья семья получает Арракис в управление — и попадает в ловушку."><div class="fb">Дюна</div><img loading="lazy" alt="Дюна" src="https://covers.openlibrary.org/b/isbn/9780441172719-M.jpg" onerror="this.remove()"></div>
@@ -207,34 +208,39 @@
   var track = document.getElementById('track');
   track.innerHTML += track.innerHTML;
   track.querySelectorAll('img').forEach(function(img){ img.draggable = false; });
+  var covers = Array.prototype.slice.call(track.querySelectorAll('.cover'));
 
-  // Marquee v3: the strip is a native scroller.
-  // Touch drags it natively, mouse drags via pointer events, JS auto-scrolls
-  // it gently, and taps are detected from pointerdown/pointerup positions —
-  // a moving strip cannot steal a tap the way it steals click events.
+  // Marquee v3.2: ONE engine drives the strip. JS owns the scroll position
+  // (a float, normalised into [0, period) — positions one period apart look
+  // identical), auto-scroll advances it, and pointer drags (mouse AND touch)
+  // move it directly. v3 let the browser scroll natively while JS also wrote
+  // scrollLeft every frame: the two fought, touch-action:pan-y silently
+  // blocked native horizontal scrolling altogether (so touch drags did
+  // nothing), and the wrap jump teleported the popup's anchor cover, which
+  // made the popup shake at the edge and killed further taps.
   var stage = document.querySelector('.stage');
   var scroller = document.getElementById('marquee');
   var pop = document.getElementById('pop');
   var anchor = null;              // cover the popup is attached to
-  var hovering = false, mouseDrag = false;
+  var hovering = false;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function half(){ return track.scrollWidth / 2; }
+  function period(){
+    return covers.length > 1 ? covers[covers.length / 2].offsetLeft - covers[0].offsetLeft : 0;
+  }
+  function norm(p, P){ p = p % P; return p < 0 ? p + P : p; }
 
-  var SPEED = 21, last = performance.now(), inited = false;
+  var pos = -1;                   // strip position; -1 = not initialised yet
+  var SPEED = 21, last = performance.now();
+  var pDown = false, pDrag = false;
+  var startX = 0, startY = 0, startPos = 0, startT = 0, downCover = null;
+
   function frame(now){
     var dt = Math.min((now - last) / 1000, 0.05); last = now;
-    var h = half();
-    if (h > 0){
-      // The strip is doubled, so positions a full half apart look identical.
-      // Start in the middle of the second copy and wrap by exactly one half
-      // whenever the scroll nears either wall — both directions stay endless.
-      var maxScroll = 2 * h - scroller.clientWidth;
-      if (!inited){ scroller.scrollLeft = h + Math.max(0, (h - scroller.clientWidth) / 2); inited = true; }
-      if (!mouseDrag){
-        if (scroller.scrollLeft < h) scroller.scrollLeft += h;
-        else if (scroller.scrollLeft > maxScroll) scroller.scrollLeft -= h;
-        if (!hovering && !reduceMotion) scroller.scrollLeft += SPEED * dt;
-      }
+    var P = period();
+    if (P > 0){
+      if (pos < 0) pos = P * 0.35;
+      if (!pDown && !hovering && !reduceMotion) pos = norm(pos + SPEED * dt, P);
+      scroller.scrollLeft = pos;
     }
     if (anchor && !pop.hidden) positionPop();
     requestAnimationFrame(frame);
@@ -245,37 +251,42 @@
     scroller.addEventListener('mouseleave', function(){ hovering = false; });
   }
 
-  // Mouse drag (touch uses the native scroll of the strip)
-  var dragX = 0, dragScroll = 0;
+  // Drag for every pointer type. touch-action:pan-y leaves horizontal
+  // gestures to us (vertical ones scroll the page and arrive as
+  // pointercancel), so the finger pulls the strip both ways, endlessly.
   scroller.addEventListener('pointerdown', function(e){
-    if (e.pointerType !== 'mouse') return;
-    mouseDrag = true; dragX = e.clientX; dragScroll = scroller.scrollLeft;
+    pDown = true; pDrag = false;
+    startX = e.clientX; startY = e.clientY; startPos = pos; startT = performance.now();
+    downCover = e.target.closest ? e.target.closest('.cover') : null;
   });
   window.addEventListener('pointermove', function(e){
-    if (!mouseDrag) return;
-    scroller.scrollLeft = dragScroll - (e.clientX - dragX);
+    if (!pDown) return;
+    var dx = e.clientX - startX, dy = e.clientY - startY;
+    if (!pDrag && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) pDrag = true;
+    if (pDrag){
+      var P = period();
+      if (P > 0) pos = norm(startPos - dx, P);
+    }
   });
-  window.addEventListener('pointerup', function(){ mouseDrag = false; });
-
-  // Tap detection: press and release on (nearly) the same spot = tap,
-  // no matter how far the strip travelled in between.
-  var downCover = null, downX = 0, downY = 0, downT = 0, downScroll = 0;
-  scroller.addEventListener('pointerdown', function(e){
-    downCover = e.target.closest ? e.target.closest('.cover') : null;
-    downX = e.clientX; downY = e.clientY; downT = performance.now();
-    downScroll = scroller.scrollLeft;
+  window.addEventListener('pointerup', function(e){
+    if (!pDown) return;
+    pDown = false;
+    // A tap is a quick press released on nearly the same spot; the strip's
+    // own travel in between does not cancel it, a real drag does.
+    if (!pDrag && downCover && performance.now() - startT < 600 &&
+        Math.hypot(e.clientX - startX, e.clientY - startY) < 10){
+      togglePop(downCover);
+    }
+    pDrag = false; downCover = null;
   });
-  scroller.addEventListener('pointerup', function(e){
-    // Only the finger's own travel counts: the strip's auto-scroll moving
-    // underneath must not cancel a tap.
-    var quick = performance.now() - downT < 600;
-    var still = Math.hypot(e.clientX - downX, e.clientY - downY) < 10;
-    if (quick && still && downCover) togglePop(downCover);
-    downCover = null;
+  window.addEventListener('pointercancel', function(){
+    pDown = false; pDrag = false; downCover = null;
   });
 
   function togglePop(cov){
-    if (anchor === cov && !pop.hidden) { closePop(); return; }
+    // The same book exists twice in the doubled strip; compare by title so
+    // tapping either copy of the open book closes the popup.
+    if (anchor && !pop.hidden && anchor.dataset.title === cov.dataset.title) { closePop(); return; }
     anchor = cov;
     document.getElementById('popTitle').textContent = cov.dataset.title;
     document.getElementById('popAuth').textContent = cov.dataset.author;
@@ -290,7 +301,16 @@
     var s = stage.getBoundingClientRect();
     var m = scroller.getBoundingClientRect();
     var r = anchor.getBoundingClientRect();
-    if (r.right < m.left || r.left > m.right) { closePop(); return; }
+    if (r.right < m.left + 2 || r.left > m.right - 2){
+      // The anchored copy left the strip: hand the popup over to its twin
+      // copy (same book, one period away) if that one is visible, so the
+      // card rides on seamlessly instead of shaking at the edge.
+      var n = covers.length / 2, i = covers.indexOf(anchor);
+      var twin = covers[i < n ? i + n : i - n];
+      var tr = twin.getBoundingClientRect();
+      if (tr.right >= m.left + 2 && tr.left <= m.right - 2){ anchor = twin; r = tr; }
+      else { closePop(); return; }
+    }
     var center = r.left - s.left + r.width / 2;
     var left = Math.max(4, Math.min(center - 116, s.width - 236));
     pop.style.left = left + 'px';
